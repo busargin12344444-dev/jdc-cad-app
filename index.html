@@ -780,13 +780,13 @@ const templateError = "Неверный пароль. Проверьте рас�
   templateToggleAltShow = "Показать пароль",
   templateToggleAltHide = "Скрыть пароль",
   isRememberEnabled = true,
-  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"8e4a92b44f3f92cefe46509dd6afc8e5342771494745580a534c66809f7017e4d8aa2dbcd68a670136d9a7d19233e3b5bd24ac775f14e2049e3280edc096fd26210475c6cf4b2d18c41567f8f670c0af1cf359e2c229cee0bea405b6d5df1530","isRememberEnabled":true,"rememberDurationInDays":30,"staticryptSaltUniqueVariableName":"c5b9c3dd5ddeb5bae565cb8e0026eeed"};
+  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"5a3fda1cb22fe9bc8ea24e9c8e1e5288674131102012cadfeebb1035e11f23441437b31f37eb708a8c1ecc0ab8787ce6c4d2728fe548932b592bd6b2a9bb99a2c73d5e39a01e6dbd5b71edadec78aeed692a5216b3b8ecf4833a530767fca2aa","isRememberEnabled":true,"rememberDurationInDays":30,"staticryptSaltUniqueVariableName":"c5b9c3dd5ddeb5bae565cb8e0026eeed"};
 const templateConfig = { rememberExpirationKey: "staticrypt_expiration", rememberPassphraseKey: "staticrypt_passphrase", replaceHtmlCallback: null, clearLocalStorageCallback: null };
 const $ = id => document.getElementById(id);
 
 // Сначала проверяем пароль на маленьком зашифрованном файле. Загружаем только выбранную версию.
 const FULL = { ...templateConfig, rememberExpirationKey: 'jdc_full_exp', rememberPassphraseKey: 'jdc_full_pass' };
-const ASSET_VERSION = 'b3b0e529f9a15b50';
+const ASSET_VERSION = 'd4b4335e4081ba5d';
 const getCfg = async f => {
   try {
     const response = await fetch(`${f}?v=${ASSET_VERSION}`);
