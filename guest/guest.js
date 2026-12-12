@@ -65,8 +65,11 @@
       if (!file.ok || !file.body) throw new Error('Guest asset unavailable');
       const html = await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).text();
       if (Date.now() >= expires || !html) throw new Error('Guest asset expired');
-      const doctype = html.match(/^<!doctype[^>]*>/i)?.[0] || '';
-      const app = doctype + '<script>window.JDC_GUEST_EXPIRES=' + expires + '</script>' + html.slice(doctype.length);
+      // Older guest archives include the shared-password catalog selection.
+      // Only a valid, unexpired guest grant reaches this loader.
+      const guestHtml = html.replace(/^const JDC_OPEN = \[[^\r\n]*\];\r?$/m, '');
+      const doctype = guestHtml.match(/^<!doctype[^>]*>/i)?.[0] || '';
+      const app = doctype + '<script>window.JDC_GUEST_EXPIRES=' + expires + '</script>' + guestHtml.slice(doctype.length);
       document.open();
       document.write(app);
       document.close();
