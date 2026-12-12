@@ -4,7 +4,7 @@
   const pollInterval = 10_000;
   const requestTimeout = 8_000;
   const expiryMessage = 'Срок входа истёк. Запросите новую ссылку.';
-  const invalidLinkMessage = 'Не удалось войти по ссылке. Запросите новую и откройте её в этом же браузере.';
+  const invalidLinkMessage = 'Не удалось войти. Запросите новую ссылку и откройте последнее письмо.';
   const signIn = document.getElementById('sign-in');
   const form = document.getElementById('sign-in-form');
   const email = document.getElementById('owner-email');
@@ -19,14 +19,15 @@
   const callback = new URL(location.pathname.replace(/\/index\.html$/, '/'), location.origin);
   const currentUrl = new URL(location.href);
   const code = currentUrl.searchParams.get('code');
-  const callbackError = currentUrl.searchParams.has('error') || currentUrl.searchParams.has('error_code');
+  const authFragment = new URLSearchParams(currentUrl.hash.slice(1));
+  const callbackError = [currentUrl.searchParams, authFragment].some(params => params.has('error') || params.has('error_code'));
   const config = window.JDC_ACCESS;
 
   if (code !== null || callbackError || currentUrl.hash) {
     history.replaceState(null, '', callback);
   }
 
-  if (!config?.url || !config.publishableKey || !config.functionUrl || !crypto.subtle) {
+  if (!config?.url || !config.publishableKey || !config.functionUrl || !window.isSecureContext) {
     showSignInStatus('Панель не настроена или открыта без защищённого соединения.', 'error');
     return;
   }
@@ -76,38 +77,31 @@
     });
   }
 
-  function base64Url(bytes) {
-    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (sendLink.disabled) return;
     sendLink.disabled = true;
     showSignInStatus('Отправляем ссылку…');
+    let cooldown = false;
     try {
-      const storage = window.localStorage;
-      const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
       const params = new URLSearchParams({ redirect_to: callback.href });
       const response = await authRequest(`/otp?${params}`, {
         email: email.value.trim(),
         create_user: false,
-        code_challenge: base64Url(new Uint8Array(digest)),
-        code_challenge_method: 's256',
       });
       if (response.status === 429) {
+        cooldown = true;
         showSignInStatus('Ограничена отправка писем. Откройте уже полученную ссылку или попробуйте позже.', 'error');
         return;
       }
       if (!response.ok) throw new Error('Email link request failed');
-      // Keep the previous email usable when a repeat request is rejected.
-      storage.setItem(verifierKey, verifier);
-      showSignInStatus('Проверьте почту и откройте ссылку в этом же браузере.');
+      cooldown = true;
+      showSignInStatus('Проверьте почту и откройте ссылку из последнего письма.');
     } catch {
       showSignInStatus('Не удалось отправить ссылку. Проверьте адрес и повторите попытку.', 'error');
     } finally {
-      sendLink.disabled = false;
+      if (cooldown) setTimeout(() => { sendLink.disabled = false; }, 60_000);
+      else sendLink.disabled = false;
     }
   });
 
@@ -119,6 +113,15 @@
     renderPresence('loading', 'Получаем данные…');
     expiryTimer = setTimeout(expireSession, session.expiresAt - Date.now());
     updateCount();
+  }
+
+  function rememberSession(token, lifetime) {
+    if (typeof token !== 'string' || !token || !Number.isFinite(lifetime) || lifetime <= 0 || lifetime > 2_147_483) {
+      throw new Error('Invalid session');
+    }
+    const value = { token, expiresAt: Date.now() + lifetime * 1000 };
+    try { sessionStorage.setItem(sessionKey, JSON.stringify(value)); } catch { /* Keep the session in memory. */ }
+    startSession(value);
   }
 
   function stopPolling() {
@@ -219,6 +222,17 @@
   });
 
   async function initialize() {
+    if (authFragment.has('access_token')) {
+      try {
+        if (callbackError || authFragment.get('token_type') !== 'bearer' ||
+            !['magiclink', 'recovery'].includes(authFragment.get('type'))) throw new Error('Invalid callback');
+        rememberSession(authFragment.get('access_token'), Number(authFragment.get('expires_in')));
+      } catch {
+        showSignIn(invalidLinkMessage, 'error');
+      }
+      return;
+    }
+
     if (code !== null || callbackError) {
       showSignInStatus('Выполняется вход…');
       try {
@@ -228,13 +242,7 @@
         const response = await authRequest('/token?grant_type=pkce', { auth_code: code, code_verifier: verifier });
         if (!response.ok) throw new Error('Code exchange failed');
         const { access_token, expires_in } = await response.json();
-        if (typeof access_token !== 'string' || !access_token ||
-            !Number.isFinite(expires_in) || expires_in <= 0 || expires_in > 2_147_483) {
-          throw new Error('Invalid session');
-        }
-        const value = { token: access_token, expiresAt: Date.now() + expires_in * 1000 };
-        try { sessionStorage.setItem(sessionKey, JSON.stringify(value)); } catch { /* Keep the session in memory. */ }
-        startSession(value);
+        rememberSession(access_token, expires_in);
       } catch {
         showSignIn(invalidLinkMessage, 'error');
       }
