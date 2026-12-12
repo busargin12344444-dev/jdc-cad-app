@@ -1,0 +1,1 @@
+window.JDC_ACCESS = {"origin": "https://busargin12344444-dev.github.io", "url": "https://ucazgqorimawqdlqgbgm.supabase.co", "publishableKey": "sb_publishable_n3DBoejEjcC_-LDA7l4mmw_JhZjfGw8", "functionUrl": "https://ucazgqorimawqdlqgbgm.supabase.co/functions/v1/jdc-access"};

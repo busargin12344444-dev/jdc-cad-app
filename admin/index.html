@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https:; form-action 'none'; base-uri 'none'">
+  <title>Панель владельца · JDC_CAD</title>
+  <link rel="stylesheet" href="admin.css">
+  <script src="../access-config.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="../">JDC<span>_</span>CAD</a>
+      <button id="sign-out" class="quiet" type="button" hidden>Выйти</button>
+    </div>
+  </header>
+  <main>
+    <h1>Панель владельца</h1>
+
+    <section id="sign-in" class="card" aria-labelledby="sign-in-title">
+      <h2 id="sign-in-title">Вход по электронной почте</h2>
+      <p id="sign-in-status" class="notice" role="status">Проверяем настройки…</p>
+      <form id="sign-in-form" hidden>
+        <label for="owner-email">Электронная почта</label>
+        <input id="owner-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required>
+        <button id="send-link" class="primary" type="submit">Отправить ссылку</button>
+      </form>
+      <noscript>Для входа нужен JavaScript.</noscript>
+    </section>
+
+    <section id="presence" class="card" data-state="loading" aria-labelledby="presence-title" hidden>
+      <h2 id="presence-title">Активны сейчас</h2>
+      <p class="description">Полная и общая версии</p>
+      <p id="presence-count" aria-live="polite" aria-atomic="true">—</p>
+      <div class="metric-meta">
+        <p id="presence-status" role="status">Получаем данные…</p>
+        <p id="presence-checked" hidden>Обновлено <time id="presence-time"></time></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
