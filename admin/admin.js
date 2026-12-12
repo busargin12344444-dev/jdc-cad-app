@@ -86,10 +86,9 @@
     sendLink.disabled = true;
     showSignInStatus('Отправляем ссылку…');
     try {
+      const storage = window.localStorage;
       const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-      // The email may open a new tab in the same browser.
-      localStorage.setItem(verifierKey, verifier);
       const params = new URLSearchParams({ redirect_to: callback.href });
       const response = await authRequest(`/otp?${params}`, {
         email: email.value.trim(),
@@ -97,7 +96,13 @@
         code_challenge: base64Url(new Uint8Array(digest)),
         code_challenge_method: 's256',
       });
+      if (response.status === 429) {
+        showSignInStatus('Ограничена отправка писем. Откройте уже полученную ссылку или попробуйте позже.', 'error');
+        return;
+      }
       if (!response.ok) throw new Error('Email link request failed');
+      // Keep the previous email usable when a repeat request is rejected.
+      storage.setItem(verifierKey, verifier);
       showSignInStatus('Проверьте почту и откройте ссылку в этом же браузере.');
     } catch {
       showSignInStatus('Не удалось отправить ссылку. Проверьте адрес и повторите попытку.', 'error');
