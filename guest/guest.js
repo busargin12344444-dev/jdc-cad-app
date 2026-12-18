@@ -305,8 +305,16 @@ function installJdcAppearance() {
     <fieldset><legend>Цвет выделения</legend><div class="jd-options jd-tones">
       ${Object.entries(colors).map(([id,[label,a,b]]) => `<button type="button" data-tone="${id}"><i style="--day:${a};--night:${b}"></i>${label}</button>`).join('')}
     </div></fieldset>
+    <fieldset id="jdQuickOptions"><legend>Рабочее пространство</legend>
+      <label><input type="checkbox" id="quickEnabled"> Быстрые ссылки и избранное</label>
+      <label><input type="checkbox" id="limitForms"> Выгружать неактивные формы · эксперимент</label>
+    </fieldset>
     <button type="button" class="btn" data-close>Готово</button>`;
   document.body.append(dialog);
+  const prefs = window.jdcMenuOptions?.();
+  get('jdQuickOptions').hidden=!prefs;
+  get('quickEnabled').checked=!!prefs?.quick;
+  get('limitForms').checked=!!prefs?.limitForms;
   const system = matchMedia('(prefers-color-scheme: dark)');
   let mode, tone;
   function paint() {
