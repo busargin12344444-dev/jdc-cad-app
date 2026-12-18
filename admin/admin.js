@@ -150,6 +150,10 @@
     if (presenceStatus.textContent !== message) presenceStatus.textContent = message;
     const value = lastResult ? numberFormat.format(lastResult.count) : '—';
     if (count.textContent !== value) count.textContent = value;
+    const modes=lastResult?.modes;
+    document.getElementById('browserModes').textContent=modes?
+      'Гостевой · '+modes.guest+'   /   Общий · '+modes.shared+'   /   Личный · '+modes.personal+
+      (modes.unknown?'   /   Без режима · '+modes.unknown:''):'';
     checked.hidden = lastResult === null;
     if (lastResult) {
       checkedTime.dateTime = lastResult.checkedAt;

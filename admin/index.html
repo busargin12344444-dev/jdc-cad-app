@@ -9,7 +9,7 @@
   <title>Панель владельца · JDC_CAD</title>
   <link rel="stylesheet" href="admin.css">
   <script src="../access-config.js" defer></script>
-  <script src="admin.js?v=3" defer></script>
+  <script src="admin.js?v=5" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -33,8 +33,8 @@
     </section>
 
     <section id="presence" class="card" data-state="loading" aria-labelledby="presence-title" hidden>
-      <h2 id="presence-title">Активны сейчас</h2>
-      <p class="description">Полная и общая версии</p>
+      <h2 id="presence-title">Активные браузеры</h2>
+      <p class="description">За 2 минуты · один профиль браузера учитывается один раз по последнему сигналу. Режимы не подтверждают личность пользователя.</p><p id="browserModes" class="description"></p>
       <p id="presence-count" aria-live="polite" aria-atomic="true">—</p>
       <div class="metric-meta">
         <p id="presence-status" role="status">Получаем данные…</p>
