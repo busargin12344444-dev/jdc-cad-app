@@ -174,7 +174,7 @@ button:focus-visible, .remember input:focus-visible { outline: 2px solid var(--a
     </button>
    </div>
    <label id="staticrypt-remember-label" class="remember hidden"><input id="staticrypt-remember" type="checkbox" name="remember" />Запомнить на 30 дней</label>
-   <button type="submit" class="go" id="gobtn">Открыть комплекс</button>
+   <button type="submit" class="go" id="gobtn" aria-live="polite">Открыть комплекс</button>
    <a href="guest/" style="color:inherit;text-align:center">Гостевой доступ на 3 дня</a>
   </form>
  </main>
@@ -781,19 +781,87 @@ const templateError = "Неверный пароль. Проверьте рас�
   templateToggleAltShow = "Показать пароль",
   templateToggleAltHide = "Скрыть пароль",
   isRememberEnabled = true,
-  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"ffa2a974d846b4bdc1a0ef73a6162308a0d5f39bb91d806adfecb0b5bdac21afbc6fabec17e5e0e91b4af549fadc203a232c943c4d8fb51cbd2c6340bf2293e0b82c68ca123a4ccb9f28e44176c5f0909e0774b4857c53f3207af7516068f621","isRememberEnabled":true,"rememberDurationInDays":30,"staticryptSaltUniqueVariableName":"c5b9c3dd5ddeb5bae565cb8e0026eeed"};
+  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"a85d3202d84c240e47c32447cc649bb45dc1f13a7ade59c784035e20e98e02ccfc0fe49170d6e630fd8aaa3586a2dfd4f0edf3d0db2a07546e6db309cd7ffe51e1c482574b7ff77f11b2038b1e8fbb451199f5d554bce24b0f324063c43e3dbe","isRememberEnabled":true,"rememberDurationInDays":30,"staticryptSaltUniqueVariableName":"c5b9c3dd5ddeb5bae565cb8e0026eeed"};
 const templateConfig = { rememberExpirationKey: "staticrypt_expiration", rememberPassphraseKey: "staticrypt_passphrase", replaceHtmlCallback: null, clearLocalStorageCallback: null };
 const $ = id => document.getElementById(id);
 
 // Сначала проверяем пароль на маленьком зашифрованном файле. Загружаем только выбранную версию.
 const FULL = { ...templateConfig, rememberExpirationKey: 'jdc_full_exp', rememberPassphraseKey: 'jdc_full_pass' };
-const ASSET_VERSION = '1466db546b1d9f6a';
-const getCfg = async f => {
+const ASSET_VERSION = 'a598ed3dc16bcb2f';
+// Cache only versioned encrypted responses. Local delivery can replace the
+// default fetch below to point at its verified mirror.
+const sizes = {"lite.json": 16425834, "full.json": 16425770}, hashesByFile={"lite.json": "OlR+6UZidq9zsksf4KLHc2XcO/ypG79BxIzAs6mFbWQ=", "full.json": "VVUSZcTA4GWsduUQmJ4ffmxWFpi0TIpBck+hzc90IIA="};
+async function getCfg(f) {
   try {
-    const response = await fetch(`${f}?v=${ASSET_VERSION}`);
-    return response.ok ? await response.json() : null;
+    const url = `${f}?v=${ASSET_VERSION}`;
+    async function localFile() {
+      const response = await fetch(`${f}?v=${ASSET_VERSION}`);
+      return response;
+    }
+    const remote = !window.JDC_ACCESS;
+    const load = mode => remote ? fetch(url, {cache:mode}) : localFile();
+    const key=new URL(url,location.href);
+    async function valid(bytes){
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      return btoa(String.fromCharCode(...new Uint8Array(digest)))===hashesByFile[f];
+    }
+    async function persist(data){
+      if(data.size!==sizes[f]||!await valid(await data.arrayBuffer()))return;
+      await store.put(key.href,new Response(data));
+      const directory=new URL('.',key).href;
+      for(const request of await store.keys()){
+        const old=new URL(request.url);
+        if(new URL('.',old).href===directory && old.searchParams.get('v')!==ASSET_VERSION)
+          await store.delete(request);
+      }
+    }
+    async function read(response) {
+      if (!response.ok) return null;
+      if (!response.body || f==='check.json') return response.json();
+      const reader=response.body.getReader(), chunks=[];
+      let bytes=0, shown=-1;
+      for (;;) {
+        const {done,value}=await reader.read();
+        if (done) break;
+        bytes+=value.length;
+        chunks.push(value);
+        const percent=Math.min(99,Math.floor(100*bytes/sizes[f]));
+        if (btn.disabled && percent!==shown) {
+          shown=percent;
+          btn.textContent='Загрузка · '+percent+'%';
+        }
+      }
+      if (btn.disabled) btn.textContent='Открываем…';
+      const data=new Blob(chunks);
+      if(store && !/no-store/i.test(response.headers.get('Cache-Control')||''))persist(data).catch(()=>{});
+      return new Response(data).json();
+    }
+    // Large responses may exceed the browser HTTP cache's per-file limit.
+    // Keep only the encrypted package. The password probe always runs first.
+    let store;
+    if(remote && f!=='check.json' && window.isSecureContext && window.crypto?.subtle){
+      try {
+        store=await caches.open('jdc-protected-v1');
+        const hit=await store.match(key.href);
+        if(hit){
+          const bytes=await hit.arrayBuffer();
+          if(bytes.byteLength===sizes[f]){
+            if(await valid(bytes)){
+              if(btn.disabled)btn.textContent='Открываем…';
+              return JSON.parse(new TextDecoder().decode(bytes));
+            }
+          }
+          await store.delete(key.href);
+        }
+      } catch(e) { store=null; }
+    }
+    try { return await read(await load('force-cache')); }
+    catch (e) {
+      if (!remote) return null;
+      return await read(await load('reload'));
+    }
   } catch (e) { return null; }
-};
+}
 const probe = (cfg, settings, callback) => staticryptInitiator.init(cfg, { ...settings, replaceHtmlCallback: callback });
 
 async function openSaved(check, file, settings) {
@@ -836,6 +904,7 @@ $('staticrypt-password').addEventListener('input', () => { cell.classList.remove
 $('staticrypt-form').addEventListener('submit', async function (e) {
   e.preventDefault();
   const password = $('staticrypt-password').value, remember = $('staticrypt-remember').checked;
+  if (btn.disabled) return;
   if (!password) { $('staticrypt-password').focus(); return; }
   btn.disabled = true; btn.textContent = 'Проверка…';
   const loadError = 'Не удалось загрузить комплекс. Повторите попытку.';
