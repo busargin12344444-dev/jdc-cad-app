@@ -781,16 +781,16 @@ const templateError = "Неверный пароль. Проверьте рас�
   templateToggleAltShow = "Показать пароль",
   templateToggleAltHide = "Скрыть пароль",
   isRememberEnabled = true,
-  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"1425527bef1c0408191c5c34eb5b92f7d31637846fbe3ef8c1adfc1ad95fa6ce6e4da9e12bb39b1faf42e045218fb40e0a9b0d7540d04e0767ff164698751874fb32cda2243f91fb62c9e32c392cf67991ccd3fa0014d566f1277ff2bd0ae337","isRememberEnabled":true,"rememberDurationInDays":30,"staticryptSaltUniqueVariableName":"c5b9c3dd5ddeb5bae565cb8e0026eeed"};
+  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"ac93ac08e560fd84481519ebc48e80084dcb5e533785f6e2bb8524cca67d8788fc8a4e99b87ba76c27bc489f6fc476042afc17b1070a89794a1adcb76c92f0e692d0300786f80267f10bbc88a61f25e2d7f98693f9a011898fb1aff0c348669c","isRememberEnabled":true,"rememberDurationInDays":30,"staticryptSaltUniqueVariableName":"c5b9c3dd5ddeb5bae565cb8e0026eeed"};
 const templateConfig = { rememberExpirationKey: "staticrypt_expiration", rememberPassphraseKey: "staticrypt_passphrase", replaceHtmlCallback: null, clearLocalStorageCallback: null };
 const $ = id => document.getElementById(id);
 
 // Сначала проверяем пароль на маленьком зашифрованном файле. Загружаем только выбранную версию.
 const FULL = { ...templateConfig, rememberExpirationKey: 'jdc_full_exp', rememberPassphraseKey: 'jdc_full_pass' };
-const ASSET_VERSION = '984d6a37dd163acc';
+const ASSET_VERSION = 'aa1920a446fd70df';
 // Cache only versioned encrypted responses. Local delivery can replace the
 // default fetch below to point at its verified mirror.
-const sizes = {"lite.json": 17071274, "full.json": 17071210}, hashesByFile={"lite.json": "NQUCyidEThOQ271kjXWITl8QH77FNa67imYg6C8KYiI=", "full.json": "CTzyQEKW2UvHbCNzS1gKKe1+gvtEbnKwT67t+jzFWaU="};
+const sizes = {"lite.json": 17108426, "full.json": 17108298}, hashesByFile={"lite.json": "nOrKQYNVcGkV19sq3WZdjIRidvzfWPg5+3Zli7QSlw8=", "full.json": "JpkjPZnC5VWzNcwRhbeTJPoT0vUf08yzWfwaQUH5slk="};
 async function getCfg(f) {
   try {
     const url = `${f}?v=${ASSET_VERSION}`;
